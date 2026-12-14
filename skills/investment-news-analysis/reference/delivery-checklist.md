@@ -93,12 +93,12 @@ else:
 
 以下位置是裸代码高发区，生成时就必须预防：
 
-- summary 的"持仓变化检测"段落（如"014194 浮盈从…"）
+- summary 的"持仓变化检测"段落（如"000000 浮盈从…"）
 - 2026-09-24 之前的历史 summary 含"复盘与风险雷达"与"今日关注要点"段落，读取时同样适用本规则；该两章自 2026-09-24 起已从 summary 移除
-- HTML 的"复盘与风险提示"章节（如"021528暴跌-3.62%/005851跌破成本线"）与"今日观察"章节（如"观察021528是否修复"）
-- item_summaries 的"关联持仓"字段（如"014194/005851/021528芯片方向"）
+- HTML 的"复盘与风险提示"和"今日观察"章节中单独出现基金代码的表述
+- item_summaries 的"关联持仓"字段（如"000000/999999芯片方向"）
 - HTML 的 hero lede、boundary、review card、watchlist、policy table、ETF trend table
-- 任何用斜杠分隔多个基金代码的位置（如"019943/009520/005216"）
+- 任何用斜杠分隔多个基金代码的位置（如"000000/999999"）
 
 ### 书写预防
 
@@ -115,8 +115,8 @@ else:
 | 单花括号占位符 | 模板有两种占位符 `{{double_brace}}` 和 `{single_brace}`，两种都要替换 | 见上方占位符检查 |
 | sec-2b 新闻条目结构 | 必须用模板四段式：`news-item` > `h4` + `p.news-meta`(含来源+链接) + `p`(内容) + `p.muted`(判断) | `re.findall(r'class="news-item"', html)` 数量应等于新闻条数；`re.findall(r'class="news-date"', html)` 必须为 0；`re.findall(r'class="news-body"', html)` 必须为 0 |
 | 市场量能表"亿"重复 | 数据值中不能包含"亿"字（模板已自带"亿"后缀） | `re.findall(r'\d+ 亿 亿', html)` 必须为 0 |
-| sec-2b 判定徽标配色 | 利好=红 `badge good`、利空=绿 `badge warn`、中性=黄 `badge info`；禁止映射反置或缺失 | `len(set(re.findall(r'<span class="badge (?!good|warn|info)([a-z]+)">((?:利好|利空|中性))</span>', html))) == 0` |
-| sec-2b 判定词双色 | 每条新闻判定词必须出现两次：标题徽标一次 + 判断用途段内 tag 一次（漏 tag 即正文无色） | 利好=2、利空=2、中性=2（含"中性偏空"），任一分类词出现次数 < 2 即缺色 |
+| sec-2b 判定徽标配色 | 利好/偏利好=红 `badge good`，利空/偏利空=绿 `badge warn`，中性/待判=黄 `badge info`；历史混合词依工作流映射 | 逐条检查徽标与正文 tag 的类别和配色，不以全局词数代替 |
+| sec-2b 判断一致性 | 每条标题徽标、判断用途标签与对应单条归档的完整 `影响判断` 一致；对象、期限、传导边界与归档语义一致，原始来源链接一致 | 逐条读取本地归档链接并对比，缺字段、缺归档、标签不一致或对象/边界失真均不得交付；不得默认中性或规定正负比例 |
 | 宽基 / 沪金与申万行业表 | 宽基指数与沪金99.99表为4列、申万二级行业涨跌幅排行（涨幅前10/跌幅前10双表）；每行有 `etf-up`/`etf-down`/`etf-flat` 类；行业指数不出现持仓关联 | 人工确认；`re.findall(r'<tr class="etf-(up|down|flat)"', html)` 数量应 > 0；`holding_industry_rows` 与“持仓相关行业对照”均为0 |
 | action-badge 类名 | 只允许模板定义的 `hold`/`watch`/`light`/`new` | `re.findall(r'action-badge (badge-|steady|rise|urgent)', html)` 必须为 0 |
 | sec-7 badge 类名 | 只允许模板定义的 `hold`/`watch`/`light`/`new`/`badge-hold`/`badge-watch` | `re.findall(r'class="badge badge-', html)` 必须为 0 |
@@ -130,7 +130,7 @@ else:
 2. **不该注入的位置不能被污染**：检查 `.mini-card h4 .fund-ref == 0`、`.action-column h3 .fund-ref == 0`、`.toc .fund-ref == 0`、`#sec-7 .fund-ref == 0`。
 3. **DOM 节点已实际生成且可打开**：`.fund-ref` 数量 > 0 且 `.fund-card` 数量 > 0；并且至少抽查一个节点，通过 hover / focus / click 其中任一方式能让卡片进入可见态（如 `opacity: 1` 或 wrapper 带 `.is-open`）。
 4. **匹配口径检查**：第四章标题常只写基金名称，不带代码；hover 匹配不能只认 `fund.full`，还必须兼容 `fund.name`。
-5. **false positive 检查**：检查裸代码残留时，hover 卡片里的 `代码 005851` 会造成 false positive。已知好的 hover 正则转义：
+5. **false positive 检查**：检查裸代码残留时，hover 卡片里的 `代码 000000` 会造成 false positive。已知好的 hover 正则转义：
    ```js
    fund.full.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
    ```
